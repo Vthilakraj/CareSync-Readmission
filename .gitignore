@@ -1,0 +1,6 @@
+lib/
+out/
+data/
+*.class
+.env
+.idea/
