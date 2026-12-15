@@ -15,14 +15,14 @@ public class CareSync extends Terminal {
     print(
         "\n"
             + "========================================================\n"
-            + "   CARESYNC    |    Diabetes readmission    |    30 days\n"
+            + "   CARESYNC\n   30-day diabetes readmission\n"
             + "========================================================");
     print("Academic demo. Fictional records only. No clinical decisions.");
     String url =
         System.getenv()
             .getOrDefault("CARE_URL", "jdbc:h2:./data/console;MODE=MySQL;DATABASE_TO_LOWER=TRUE");
     boolean mysql = url.startsWith("jdbc:mysql:");
-    print(mysql ? "Storage | MySQL" : "Storage | Local H2");
+    print(mysql ? "Storage: MySQL" : "Storage: Local H2");
     String pass = System.getenv("CARE_PASSWORD");
     if (pass == null) pass = mysql ? secret("MySQL password") : "";
     try (Connection c =
@@ -47,7 +47,8 @@ public class CareSync extends Terminal {
       try {
         auth.setup();
         if (auth.user == null) {
-          print("\n  1  Login       2  Sign up       3  Exit");
+          heading("Welcome");
+          print("  1. Login\n  2. Sign up\n  3. Exit");
           switch (number("Choose", 0, 3)) {
             case 1 -> auth.login();
             case 2 -> auth.signup();
@@ -58,14 +59,26 @@ public class CareSync extends Terminal {
           continue;
         }
         boolean admin = auth.role.equals("ADMIN"), doctor = auth.role.equals("DOCTOR");
-        print("\n---- " + auth.user + " / " + auth.role + " --------------------------------");
+        heading("Main menu");
+        print("User: " + auth.user);
+        print("Role: " + auth.role);
         print(
-            " 1 Register patient    2 Browse patients    3 Search\n"
-                + " 4 Update patient      5 Archive (admin)    6 Medical details\n"
-                + " 7 Predict             8 Care guidance      9 Doctor review\n"
-                + "10 Follow-up          11 Analytics         12 Logout\n"
-                + "14 Record outcome     15 History            0 Exit");
-        if (admin) print("13 Approve accounts");
+            """
+             1. Register patient
+             2. Browse patients
+             3. Search
+             4. Update patient
+             5. Archive patient (admin)
+             6. Medical details
+             7. Predict readmission
+             8. Care guidance
+             9. Doctor review
+            10. Follow-up
+            11. Analytics
+            12. Logout\
+            """);
+        if (admin) print("13. Approve accounts");
+        print("14. Record outcome\n15. History\n 0. Exit");
         switch (number("Choose", 0, 15)) {
           case 0 -> {
             return;
@@ -114,14 +127,16 @@ public class CareSync extends Terminal {
 
   int patient() throws SQLException {
     int id = number("Patient ID", 1, Integer.MAX_VALUE);
-    print(
-        String.join(
-            " | ",
-            db.one(
-                "select id,full_name,age,gender,phone,address from patients where active=true and"
-                    + " id=?",
-                id)));
+    showPatient(
+        db.one(
+            "select id,full_name,age,gender,phone,address from patients where active=true and id=?",
+            id));
     return id;
+  }
+
+  void showPatient(String[] row) {
+    heading("Patient");
+    fields(row, "Patient ID", "Name", "Age", "Gender", "Phone", "Address");
   }
 
   void edit(int id) throws SQLException {
@@ -153,11 +168,11 @@ public class CareSync extends Terminal {
 
   void browse(String term) throws SQLException {
     int id = term.matches("[0-9]{1,9}") ? Integer.parseInt(term) : -1;
-    for (int offset = 0; ; offset += 20) {
+    for (int offset = 0; ; offset += 5) {
       var rows =
           db.rows(
               "select id,full_name,age,gender,phone,address from patients where active=true and"
-                  + " (id=? or lower(full_name) like ?) order by id limit 21 offset ?",
+                  + " (id=? or lower(full_name) like ?) order by id limit 6 offset ?",
               id,
               "%" + term.toLowerCase(Locale.ROOT) + "%",
               offset);
@@ -165,11 +180,23 @@ public class CareSync extends Terminal {
         print("No matches.");
         return;
       }
-      print("ID | Name | Age | Gender | Phone | Address");
-      for (var row : rows.subList(0, Math.min(20, rows.size()))) print(String.join(" | ", row));
-      if (rows.size() < 21 || !confirm("Next page?")) return;
+      for (var row : rows.subList(0, Math.min(5, rows.size()))) showPatient(row);
+      if (rows.size() < 6 || !confirm("Next page?")) return;
     }
   }
+
+  static final String[] NUMERIC = {
+    "Days in hospital",
+    "Prior inpatient visits",
+    "Emergency visits",
+    "Outpatient visits",
+    "Medications",
+    "Diagnoses",
+    "Lab procedures"
+  };
+  static final String[] CATEGORIES = {
+    "HbA1c", "Glucose", "Insulin", "Medication change", "Diabetes medication"
+  };
 
   void encounter() throws SQLException {
     int id = patient();
@@ -182,22 +209,12 @@ public class CareSync extends Terminal {
     LocalDate date = day.isBlank() ? LocalDate.now() : LocalDate.parse(day);
     if (date.isAfter(LocalDate.now())) throw new IllegalArgumentException("Future discharge date.");
     StringJoiner data = new StringJoiner(",");
-    String[] labels = {
-      "Days in hospital",
-      "Prior inpatient visits",
-      "Emergency visits",
-      "Outpatient visits",
-      "Medications",
-      "Diagnoses",
-      "Lab procedures"
-    };
+    String[] labels = NUMERIC;
     int[] max = {14, 21, 76, 42, 81, 16, 132};
     for (int i = 0; i < 7; i++)
       data.add("" + number(labels[i], i == 0 || i == 4 || i == 5 ? 1 : 0, max[i]));
     data.add(Logistic.choices[0][Integer.parseInt(p[0]) / 10]).add(p[1]);
-    String[] categories = {
-      "HbA1c", "Glucose", "Insulin", "Medication change", "Diabetes medication"
-    };
+    String[] categories = CATEGORIES;
     for (int i = 0; i < 5; i++) data.add(choose(categories[i], Logistic.choices[i + 2]));
     int key =
         db.insert(
@@ -205,7 +222,7 @@ public class CareSync extends Terminal {
             id,
             date,
             data.toString());
-    print("Saved encounter " + key + ". Choose 7 and use patient ID " + id + ".");
+    print("Saved encounter " + key + ".\nChoose 7 and use patient ID " + id + ".");
   }
 
   String[] latest() throws SQLException {
@@ -219,10 +236,11 @@ public class CareSync extends Terminal {
     var e = latest();
     double p = Logistic.score(e[1]);
     db.update("update encounters set probability=? where id=?", p, e[0]);
+    heading("Prediction result");
     System.out.printf(
         Locale.ROOT,
-        "Encounter %s | %s | Logistic regression%n30-day risk %.2f%% | %s | Prediction %s (demo"
-            + " cutoff 50%%)%n",
+        "Encounter ID: %s%nDischarge: %s%nAlgorithm: Logistic regression%n30-day risk: %.2f%%%nRisk"
+            + " level: %s%nPrediction: %s%nDemo cutoff: 50%%%n",
         e[0],
         e[2],
         100 * p,
@@ -230,7 +248,8 @@ public class CareSync extends Terminal {
         p >= .5 ? "YES" : "NO");
     print("Academic estimate only. A low score cannot rule out readmission.");
     var x = e[1].split(",");
-    print("Care guidance | Review discharge instructions and follow-up with your care team.");
+    heading("Care guidance");
+    print("* Review discharge instructions and follow-up with your care team.");
     if (Integer.parseInt(x[1]) + Integer.parseInt(x[2]) > 0)
       print("* Discuss prior hospital visits and barriers to follow-up.");
     if (Integer.parseInt(x[4]) >= 10 || x[12].equals("Ch"))
@@ -249,15 +268,13 @@ public class CareSync extends Terminal {
       print("Run prediction first.");
       return;
     }
-    print(
-        "Latest encounter "
-            + e[0]
-            + " | "
-            + e[2]
-            + " | "
-            + Logistic.band(Double.parseDouble(e[3]))
-            + " | Previous remarks "
-            + e[5]);
+    heading("Doctor review");
+    fields(
+        new String[] {e[0], e[2], Logistic.band(Double.parseDouble(e[3])), e[5]},
+        "Encounter ID",
+        "Discharge",
+        "Risk level",
+        "Previous remarks");
     String notes = required("Review notes", 250);
     db.update("update encounters set reviewer=?,remarks=? where id=?", auth.user, notes, e[0]);
     print("Review saved.");
@@ -269,9 +286,14 @@ public class CareSync extends Terminal {
             "select e.id,p.id,p.full_name,e.due from encounters e join patients p on e.patient=p.id"
                 + " where p.active=true and e.completed=false and e.due is not null order by e.due"
                 + " limit 20");
-    print("Upcoming | Encounter / Patient / Name / Date");
-    for (var row : tasks) print(String.join(" | ", row));
-    int n = number("1 Schedule latest encounter   2 Complete by encounter ID   0 Back", 0, 2);
+    heading("Upcoming follow-ups");
+    if (tasks.isEmpty()) print("No pending visits.");
+    for (var row : tasks) {
+      print("");
+      fields(row, "Encounter ID", "Patient ID", "Name", "Due date");
+    }
+    print("\n  1. Schedule latest encounter\n  2. Complete by encounter ID\n  0. Back");
+    int n = number("Choose", 0, 2);
     if (n == 1) {
       var e = latest();
       LocalDate d = LocalDate.parse(ask("Follow-up YYYY-MM-DD"));
@@ -312,16 +334,33 @@ public class CareSync extends Terminal {
   }
 
   void history() throws SQLException {
-    print(
-        "Visit | Discharge | Probability | Doctor | Notes | Due | Completed | Outcome | Model"
-            + " inputs");
     var list =
         db.rows(
             "select id,discharge,probability,reviewer,remarks,due,completed,outcome,features from"
                 + " encounters where patient=? order by discharge desc,id desc",
             patient());
     if (list.isEmpty()) print("No encounters yet.");
-    for (var row : list) print(String.join(" | ", row));
+    for (var row : list) {
+      heading("Visit history");
+      if (!row[2].equals("-"))
+        row[2] = String.format(Locale.ROOT, "%.2f%%", 100 * Double.parseDouble(row[2]));
+      row[6] = row[6].equals("1") || row[6].equalsIgnoreCase("true") ? "Yes" : "No";
+      fields(
+          Arrays.copyOf(row, 8),
+          "Encounter ID",
+          "Discharge",
+          "30-day risk",
+          "Doctor",
+          "Notes",
+          "Follow-up due",
+          "Completed",
+          "Outcome");
+      String[] x = row[8].split(",");
+      heading("Model inputs");
+      fields(Arrays.copyOfRange(x, 0, 7), NUMERIC);
+      fields(Arrays.copyOfRange(x, 7, 9), "Age group", "Recorded gender");
+      fields(Arrays.copyOfRange(x, 9, 14), CATEGORIES);
+    }
   }
 
   void analytics() throws SQLException {
@@ -338,15 +377,19 @@ public class CareSync extends Terminal {
           case "MEDIUM" -> medium++;
           default -> high++;
         }
-    print("Active patients " + rows.size() + " | Latest risk bands");
-    print("Low " + low + " | Medium " + medium + " | High " + high + " | Unscored " + unscored);
-    print("Visits | Reviewed | Open follow-ups | Recorded outcomes");
-    print(
-        String.join(
-            " | ",
-            db.one(
-                "select count(*),count(reviewer),count(case when due is not null and"
-                    + " completed=false then 1 end),count(outcome) from encounters where patient in"
-                    + " (select id from patients where active=true)")));
+    heading("Analytics");
+    print("Active patients: " + rows.size());
+    heading("Latest risk per patient");
+    print("Low: " + low + "\nMedium: " + medium + "\nHigh: " + high + "\nUnscored: " + unscored);
+    heading("All encounters");
+    fields(
+        db.one(
+            "select count(*),count(reviewer),count(case when due is not null and"
+                + " completed=false then 1 end),count(outcome) from encounters where patient in"
+                + " (select id from patients where active=true)"),
+        "Visits",
+        "Reviewed",
+        "Open follow-ups",
+        "Recorded outcomes");
   }
 }

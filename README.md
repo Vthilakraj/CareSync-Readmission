@@ -11,7 +11,21 @@ Open Terminal > New Terminal in that folder. With a JDK installed, run
 
     .\run.cmd
 
-On Linux or macOS run `sh run.sh`. Use an interactive terminal to hide passwords.
+On Linux or macOS run `sh run.sh`. In Windows Command Prompt, run `run.cmd`.
+Use an interactive terminal for passwords. Each character shows as `*` and Backspace removes one star.
+On Windows the Java program starts the built-in Windows PowerShell key reader automatically in the same console.
+On Unix it uses stty. If masking is unavailable in an interactive console, the Java hidden prompt takes over.
+Avoid IDE output panes and redirected input for real passwords.
+
+Menus show one option per line. Select by number. For prompts such as gender or insulin, you can also type the displayed value.
+The welcome menu appears after administrator setup.
+
+    1. Login
+    2. Sign up
+    3. Exit
+
+Patient browsing shows five records per page. Each record lists its fields vertically.
+
 On first launch choose and confirm a private password of 12 or more characters for **admin**.
 The local database starts with 1,000 generated patients and encounters. The records are fictional.
 Use only invented data. Local files are unencrypted and accessible to the computer's owner.
@@ -68,6 +82,11 @@ Enter the MySQL password at the prompt. The MySQL driver downloads from Maven Ce
 The original CareSync logistic.json and fixtures.json are preserved. Logistic.java contains the same coefficients and category order for offline Java inference. Seven standardized numeric features and seven one-hot categorical fields produce 35 inputs. The sigmoid converts the weighted sum to probability. LOW is below 30%, MEDIUM starts at 30%, HIGH starts at 70%. The separate YES flag starts at 50% for the classroom demo. These are illustrative cutoffs. Guidance uses rules, not generated treatment plans.
 
 After compiling with the launcher, run `java -cp out Logistic` to compare all four original probabilities within 1e-12.
+
+For password display checks after compiling, run
+
+    javac -cp out -d out tests/MaskedInputTest.java
+    java -cp out MaskedInputTest
 
 Source dataset: [Diabetes 130-US Hospitals for Years 1999–2008](https://doi.org/10.24432/C5230J), Strack et al., UCI Machine Learning Repository, CC BY 4.0. Model from [CareSync](https://github.com/Vthilakraj/CareSync). Held-out AUROC approximately 0.64. The 50% threshold missed 1,714 of 1,745 positive cases in the original evaluation. Never use this demo for clinical decisions.
 

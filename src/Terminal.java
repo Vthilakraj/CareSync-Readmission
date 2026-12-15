@@ -13,6 +13,7 @@ class Terminal {
     System.out.print(label + " > ");
     System.out.flush();
     String s = console == null ? in.nextLine() : console.readLine();
+    if (console == null) print("");
     if (s == null) throw new NoSuchElementException();
     if (s.strip().equals("/back")) throw new IllegalArgumentException("Cancelled.");
     if (s.matches(".*\\p{Cntrl}.*")) throw new IllegalArgumentException("Unsupported characters.");
@@ -20,12 +21,20 @@ class Terminal {
   }
 
   static String secret(String label) {
-    if (console == null) return ask(label + " (visible input)");
-    char[] a = console.readPassword("%s > ", label);
-    if (a == null) throw new NoSuchElementException();
-    String s = new String(a);
-    Arrays.fill(a, ' ');
-    return s;
+    if (console != null) return MaskedInput.read(label, console);
+    // Piped input is used by automated tests. Never print the supplied value.
+    print(label + " >");
+    return in.nextLine();
+  }
+
+  static void heading(String title) {
+    print("\n--- " + title + " ---");
+  }
+
+  static void fields(String[] values, String... labels) {
+    if (values.length != labels.length)
+      throw new IllegalArgumentException("Unexpected record format.");
+    for (int i = 0; i < values.length; i++) print(labels[i] + ": " + values[i]);
   }
 
   static String required(String label, int max) {
@@ -49,7 +58,10 @@ class Terminal {
 
   static String choose(String label, String... options) {
     while (true) {
-      String s = ask(label + " [" + String.join(" / ", options) + "]");
+      print(label);
+      for (int i = 0; i < options.length; i++) print("  " + (i + 1) + ". " + options[i]);
+      String s = ask("Choose a number or type a value");
+      for (int i = 0; i < options.length; i++) if (s.equals("" + (i + 1))) return options[i];
       for (String option : options) if (option.equalsIgnoreCase(s)) return option;
       print("Choose one of the listed values.");
     }

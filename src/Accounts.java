@@ -25,9 +25,15 @@ class Accounts extends Terminal {
   }
 
   String newDigest() throws Exception {
-    String pass = secret("Create password (12+ characters)");
-    if (pass.isBlank() || pass.length() < 12 || !pass.equals(secret("Confirm password")))
-      throw new IllegalArgumentException("Password too short or confirmation did not match.");
+    String pass;
+    while (true) {
+      pass = secret("Create password (12+ characters)");
+      if (pass.isBlank() || pass.codePointCount(0, pass.length()) < 12) {
+        print("Use at least 12 characters. Please try again.");
+      } else if (!pass.equals(secret("Confirm password"))) {
+        print("Passwords did not match. Please enter both again.");
+      } else break;
+    }
     byte[] b = new byte[16];
     new SecureRandom().nextBytes(b);
     String salt = Base64.getEncoder().encodeToString(b);
@@ -36,7 +42,8 @@ class Accounts extends Terminal {
 
   void setup() throws Exception {
     if (db.rows("select username from accounts where user_role='ADMIN'").isEmpty()) {
-      print("First run | Set a private password for administrator 'admin'.");
+      heading("First run");
+      print("Set a private password for administrator 'admin'.");
       db.update(
           "insert into accounts"
               + " values('admin','Administrator','admin@example.invalid',?,'ADMIN',true)",
@@ -49,6 +56,7 @@ class Accounts extends Terminal {
   }
 
   void signup() throws Exception {
+    heading("Sign up");
     String name = required("Full name", 100),
         email = required("Email", 150).toLowerCase(Locale.ROOT),
         id = username();
@@ -56,12 +64,16 @@ class Accounts extends Terminal {
       throw new IllegalArgumentException(
           "Check email and username (3-40 letters, digits, dots, underscores or hyphens).");
     String digest = newDigest();
-    String requested = number("1 Doctor   2 Care staff", 1, 2) == 1 ? "DOCTOR" : "STAFF";
+    String requested =
+        number("Requested role\n  1. Doctor\n  2. Care staff\nChoose", 1, 2) == 1
+            ? "DOCTOR"
+            : "STAFF";
     db.update("insert into accounts values(?,?,?,?,?,false)", id, name, email, digest, requested);
     print("Account created. Awaiting administrator approval.");
   }
 
   void login() throws Exception {
+    heading("Login");
     String id = username(), pass = secret("Password");
     var rows =
         db.rows(
@@ -78,7 +90,7 @@ class Accounts extends Terminal {
         }
         user = id;
         role = a[2];
-        print("Welcome, " + a[0] + " | " + role);
+        print("Welcome, " + a[0] + "\nRole: " + role);
         return;
       }
     }
@@ -92,7 +104,10 @@ class Accounts extends Terminal {
       print("No pending accounts.");
       return;
     }
-    for (var row : rows) print(String.join(" | ", row));
+    for (var row : rows) {
+      heading("Pending account");
+      fields(row, "Username", "Full name", "Email", "Requested role");
+    }
     String id = username();
     if (confirm("Approve " + id + "?"))
       print(
