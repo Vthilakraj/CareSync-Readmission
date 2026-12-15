@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS accounts (
+ username VARCHAR(40) PRIMARY KEY, full_name VARCHAR(100) NOT NULL,
+ email VARCHAR(150) UNIQUE NOT NULL, digest VARCHAR(150) NOT NULL,
+ user_role VARCHAR(10) NOT NULL, approved BOOLEAN NOT NULL
+);
+CREATE TABLE IF NOT EXISTS patients (
+ id INT AUTO_INCREMENT PRIMARY KEY, full_name VARCHAR(100), age INT, gender VARCHAR(10),
+ phone VARCHAR(20), address VARCHAR(150), active BOOLEAN DEFAULT TRUE
+);
+CREATE TABLE IF NOT EXISTS encounters (
+ id INT AUTO_INCREMENT PRIMARY KEY, patient INT NOT NULL, discharge DATE,
+ features VARCHAR(250), probability DOUBLE, reviewer VARCHAR(40), remarks VARCHAR(250),
+ due DATE, completed BOOLEAN DEFAULT FALSE, outcome VARCHAR(30),
+ FOREIGN KEY(patient) REFERENCES patients(id)
+);

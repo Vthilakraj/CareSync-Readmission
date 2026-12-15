@@ -1,0 +1,78 @@
+[
+  {
+    "features": {
+      "time_in_hospital": 7,
+      "number_inpatient": 3,
+      "number_emergency": 1,
+      "number_outpatient": 0,
+      "num_medications": 13,
+      "number_diagnoses": 5,
+      "num_lab_procedures": 36,
+      "age": "[60-70)",
+      "gender": "Female",
+      "A1Cresult": ">7",
+      "max_glu_serum": "Norm",
+      "insulin": "Steady",
+      "change": "No",
+      "diabetesMed": "Yes"
+    },
+    "probability": 0.1885744237182833
+  },
+  {
+    "features": {
+      "time_in_hospital": 1,
+      "number_inpatient": 0,
+      "number_emergency": 0,
+      "number_outpatient": 1,
+      "num_medications": 2,
+      "number_diagnoses": 1,
+      "num_lab_procedures": 4,
+      "age": "[10-20)",
+      "gender": "Male",
+      "A1Cresult": "None",
+      "max_glu_serum": "None",
+      "insulin": "No",
+      "change": "No",
+      "diabetesMed": "No"
+    },
+    "probability": 0.038232501622465366
+  },
+  {
+    "features": {
+      "time_in_hospital": 13,
+      "number_inpatient": 12,
+      "number_emergency": 5,
+      "number_outpatient": 4,
+      "num_medications": 39,
+      "number_diagnoses": 9,
+      "num_lab_procedures": 90,
+      "age": "[40-50)",
+      "gender": "Female",
+      "A1Cresult": ">8",
+      "max_glu_serum": ">300",
+      "insulin": "Up",
+      "change": "Ch",
+      "diabetesMed": "Yes"
+    },
+    "probability": 0.7924483051323876
+  },
+  {
+    "features": {
+      "time_in_hospital": 3,
+      "number_inpatient": 0,
+      "number_emergency": 2,
+      "number_outpatient": 5,
+      "num_medications": 7,
+      "number_diagnoses": 4,
+      "num_lab_procedures": 32,
+      "age": "[90-100)",
+      "gender": "Male",
+      "A1Cresult": "Norm",
+      "max_glu_serum": ">200",
+      "insulin": "Down",
+      "change": "Ch",
+      "diabetesMed": "Yes"
+    },
+    "probability": 0.099465862434298
+  }
+]
