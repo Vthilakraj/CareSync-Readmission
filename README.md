@@ -56,6 +56,40 @@ Use only invented data. Local files are unencrypted and accessible to the comput
 
 Doctors alone enter reviews. Staff can manage records and follow-up. Administrators approve requests and can archive patients with option 5. Archiving retains history. Each encounter stores its feature snapshot, latest review, follow-up and outcome. Account passwords use PBKDF2-HMAC-SHA256 with independent random salts and 600,000 iterations.
 
+## Transfer existing H2 records to MySQL on Windows
+
+Use this once, before launching CareSync against an empty MySQL database.
+The transfer copies local accounts (including password hashes and approval status),
+patients, and encounters with their existing IDs. Run only against your own local demo database.
+Keep database files, passwords and backups private.
+
+1. Exit CareSync on every terminal. Keep the original project folder with data/console.mv.db.
+2. In MySQL Workbench connect to the local server and run the following query.
+
+       CREATE DATABASE IF NOT EXISTS careconsole CHARACTER SET utf8mb4;
+       SELECT CURRENT_USER(), @@port;
+
+3. From CMD in the original project folder run `transfer-mysql.cmd`. The first run may need internet access for Connector/J.
+   Use the port from Workbench (press Enter for 3306), the MySQL username before the @ sign and that account's MySQL password.
+4. Wait for the commit message and matching H2 and MySQL totals. In Workbench refresh Schemas, open a new query tab and run
+
+       USE careconsole;
+       SHOW TABLES;
+       SELECT COUNT(*) AS total_accounts FROM accounts;
+       SELECT COUNT(*) AS total_patients FROM patients;
+       SELECT COUNT(*) AS total_encounters FROM encounters;
+       SELECT * FROM patients ORDER BY id DESC LIMIT 10;
+
+The source opens read-only. All three destination tables must be empty. The copy uses one transaction and checks all row counts before commit.
+If the transfer fails, newly created empty tables may remain. If the destination already has data, the tool stops without replacing it.
+This is a snapshot. To keep working in MySQL after copying, set these in each new CMD session, adjusting the port and username to your local MySQL settings.
+
+    set "CARE_URL=jdbc:mysql://localhost:3306/careconsole"
+    set "CARE_USER=careconsole"
+    run.cmd
+
+The normal launcher defaults to H2 when CARE_URL is unset. There is no automatic synchronization between the databases.
+
 ## MySQL 8.4
 
 Default storage is a persistent H2 file under data/. MySQL is a separate database with its own accounts and sample data. Switching does not transfer records. For MySQL, run these statements once as a database administrator, replacing the password placeholder first.
